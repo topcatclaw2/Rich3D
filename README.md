@@ -107,7 +107,7 @@ npm run dev
 
 ## 區網多人遊戲
 
-AI Agent（例如 Codex、OpenClaw、Hermes）可先閱讀[區網主機架設指南](LAN_HOST_GUIDE.md)，依步驟檢查 Node.js 環境、安裝專案依賴、啟動並確認主機服務。
+AI Agent（例如 Codex、OpenClaw、Hermes）可依照[區網主機架設指南](LAN_HOST_GUIDE.md)，檢查環境、安裝依賴、啟動主機並回報可分享的網址。可直接指示 Agent：「請先閱讀 README 的區網多人遊戲說明與 `LAN_HOST_GUIDE.md`，在這台電腦檢查並啟動區網主機，確認服務可用後回報玩家要開啟的網址及注意事項。」
 
 - 在主機電腦執行 `npm run lan`，或雙擊 `start-game.cmd`。伺服器會建置網頁並監聽區網，終端機會列出可供其他裝置開啟的網址。
 - 主機在首頁選擇「網路遊戲 → 本機設為主機」，輸入玩家名稱並建立房間；其他裝置開啟主機提供的網址後，選擇「搜尋主機並加入」並輸入名稱。
