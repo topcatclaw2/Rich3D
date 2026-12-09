@@ -1,6 +1,5 @@
-import React,{useReducer,useState,useEffect,useRef} from 'react';
+import React,{lazy,Suspense,useReducer,useState,useEffect,useRef} from 'react';
 import {Building2,BookOpen,PlusCircle,RotateCcw,Rotate3D,ZoomIn,ZoomOut,Scan,Volume2,VolumeX,ArrowUpRight,ArrowRight,ChevronRight,X,Flag,Home,Wallet,MapPin,Trophy,Dices,Check,Landmark,TreePine,TrendingUp,Wifi,Router,Users,Save,Link2,Search} from 'lucide-react';
-import Board from './Board.jsx';
 import SaveManager from './SaveManager.jsx';
 import BackgroundMusic from './BackgroundMusic.jsx';
 import {EmotionMessageLayer,EmotionMessageMobileFeed} from './EmotionMessages.jsx';
@@ -8,6 +7,7 @@ import SkillSequenceOverlay from './SkillSequenceOverlay.jsx';
 import {saveAuto,listSaves,readAuto} from './storage.js';
 import {reducer,freshGame,TILES,COLORS,money,ownLots,worth,rent,canBuild,buildCost,availableBuildings,DEFAULT_INFLATION_RATE,MAX_INITIAL_INFLATION_RATE,inflationAmount,propertyPrice,SKILL_CARDS,SUPPORTED_ACTIVE_SKILLS,LEGAL_TELEPORT_POSITIONS,canUseSkillCard} from './game.js';
 import {chooseAiSkillAction} from './ai.js';
+const Board=lazy(()=>import('./Board.jsx'));
 
 function Dice({value,rolling}){const dots={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};return <div className={'die '+(rolling?'rolling':'')} aria-label={`${value} 點`}>{Array.from({length:9},(_,i)=><i key={i} className={dots[value].includes(i+1)?'pip':''}/>)}</div>;}
 function playerColor(p){return p?.color||COLORS[p?.id||0];}
@@ -232,10 +232,12 @@ export default function App(){
   <button className="save-launch secondary" onClick={()=>setModal('saves')}>儲存／讀取</button>
   {modal==='saves'&&<Modal title={networkSession?'網路遊戲紀錄':'存檔管理'} wide onClose={()=>setModal(null)}>{networkSession?<NetworkSaveManager canSave={networkSession.owner} onSave={saveNetworkGame}/>:<SaveManager game={game} onLoad={saved=>{setEmotionQueue([]);processedEmotionSequence.current=0;dispatch({type:'LOAD',game:saved});try{saveAuto(saved);setSaveError(false);}catch{setSaveError(true);}setSelected(null);setTab('players');setModal(null);}}/>}</Modal>}
   <main className="game-layout"><section className="world" aria-label="遊戲棋盤">
-   <Board game={game} emotionAnchorRefs={emotionAnchorRefs} emotionMoods={emotionMoods} onSelect={inspect} onError={setError} ref={board}>
-    <EmotionMessageLayer event={activeEmotion} players={game.players} anchorRefs={emotionAnchorRefs} animated={emotionAnimation&&!reducedMotion} paused={game.stage==='moving'||modal!==null}/>
-    <SkillSequenceOverlay sequence={skillSequence} players={game.players} animated={skillAnimation&&!reducedMotion} onComplete={()=>skillSequence&&finishSkillSequence(skillSequence.action)}/>
-   </Board>
+   <Suspense fallback={<div className="board-loading" role="status">正在載入 3D 棋盤…</div>}>
+    <Board game={game} emotionAnchorRefs={emotionAnchorRefs} emotionMoods={emotionMoods} onSelect={inspect} onError={setError} ref={board}>
+     <EmotionMessageLayer event={activeEmotion} players={game.players} anchorRefs={emotionAnchorRefs} animated={emotionAnimation&&!reducedMotion} paused={game.stage==='moving'||modal!==null}/>
+     <SkillSequenceOverlay sequence={skillSequence} players={game.players} animated={skillAnimation&&!reducedMotion} onComplete={()=>skillSequence&&finishSkillSequence(skillSequence.action)}/>
+    </Board>
+   </Suspense>
    <div className="world-heading"><span className="live-dot"/>經典城市 <span className="world-heading-divider">/</span><span>{game.players.length} 人對局</span><button ref={activityToggle} className="activity-toggle" aria-expanded={activityVisible} aria-controls="glass-city-activity" onClick={()=>setActivityVisible(v=>!v)}><BookOpen size={16}/>城市動態<span>{activityVisible?'收起':'展開'}</span></button></div>
    <section id="glass-city-activity" className="glass-activity" style={{'--glass-alpha':1-glassOpacity/100}} aria-labelledby="glass-activity-title" hidden={!activityVisible}>
     <div className="glass-activity-heading"><h2 id="glass-activity-title">城市動態</h2><label className="glass-opacity-control"><span>透明度</span><input className="glass-opacity-range" type="range" min="5" max="95" step="1" value={glassOpacity} aria-label="玻璃面板透明度" onChange={e=>setGlassOpacity(Number(e.target.value))} onPointerUp={saveGlassOpacity} onBlur={saveGlassOpacity}/><output>{glassOpacity}%</output></label><button className="icon-button" aria-label="關閉左側城市動態" onClick={()=>{setActivityVisible(false);activityToggle.current?.focus();}}><X size={20}/></button></div>
